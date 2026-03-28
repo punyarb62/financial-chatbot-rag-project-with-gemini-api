@@ -1,0 +1,41 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8009:8000"
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bankbot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bankbot}
+      POSTGRES_DB: ${POSTGRES_DB:-bankbot}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U bankbot" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    command: http app:8000
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    ports:
+      - "4040:4040" # ngrok dashboard
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  pgdata:
